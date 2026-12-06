@@ -103,12 +103,12 @@ comments :
 <div class="kh-timeline-row red"><div class="kh-timeline-time">每五分鐘</div><div class="kh-timeline-body"><strong>新一輪排程被略過</strong><p>舊 Job 持續 Active，<code>concurrencyPolicy: Forbid</code> 讓控制器記錄 <code>JobAlreadyActive</code>，不建立新的自動 Job。</p></div></div>
 <div class="kh-timeline-row green"><div class="kh-timeline-time">10/29 16:15 起</div><div class="kh-timeline-body"><strong>連續自動執行恢復</strong><p>16:15、16:20、16:25 三個環境都出現成功的自動 Job。舊 Job 如何被清理，現有證據無法歸因。</p></div></div>
 </div>
-<div class="kh-note red"><p>這次的核心影響是自動 Job 沒有建立。通知 Queue 是否因此積壓，沒有業務資料可供確認。</p></div>
-<h3 class="kh-section">三個環境當時停在哪裡</h3>
+
+
 <div class="kh-table-scroll" role="region" aria-label="環境與最後一次舊 Job 排程" tabindex="0"><table class="kh-table"><thead><tr><th>環境</th><th>舊 Job</th><th>排程時間，台北時間</th></tr></thead><tbody><tr><td>twqa</td><td><code>notify-queue-retry-job-29882520</code></td><td>10/26 02:00</td></tr><tr><td>hkqa</td><td><code>notify-queue-retry-job-29886840</code></td><td>10/29 02:00</td></tr><tr><td>myqa</td><td><code>notify-queue-retry-job-29884210</code></td><td>10/27 06:10</td></tr></tbody></table></div>
 <div class="kh-code"><div class="kh-code-label">Pod 事件中的關鍵訊息</div><pre class="kh-pre">Failed to pull image: pull access denied
 authorization failed: no basic auth credentials</pre></div>
-<p class="kh-source">證據範圍：2026-10-29 的 CronJob、Job、Pod 與事件查詢。認證失敗已確認，Secret 內容與實際清理操作者未取得。</p>
+
 </div>
 <!-- endtab -->
 
@@ -129,9 +129,11 @@ authorization failed: no basic auth credentials</pre></div>
 <div class="kh-note"><p><code>ImagePull</code> 指從映像倉庫取得映像；<code>BackOff</code> 指失敗後延後重試。等待間隔上限約 300 秒，不表示已放棄。若拉取條件一直沒改善，也沒有期限或外部清理，同一個 Pod 可能長時間留著反覆重試。</p></div>
 <h3 class="kh-section">畫面上的狀態要分兩層看</h3>
 <div class="kh-table-scroll" role="region" aria-label="Pod 與容器狀態區別" tabindex="0"><table class="kh-table"><thead><tr><th>觀察層級</th><th>當時看到</th><th>意義</th></tr></thead><tbody><tr><td>容器等待原因</td><td><code>ImagePullBackOff</code></td><td>映像還沒拉到，容器尚未啟動。</td></tr><tr><td>Pod phase</td><td><code>Pending</code></td><td>Pod 已存在，但尚未進入完成或失敗的終態。</td></tr><tr><td>與 <code>CrashLoopBackOff</code> 比較</td><td>不是本案狀態</td><td>後者通常是容器啟動後反覆退出；本案連容器都未啟動。</td></tr></tbody></table></div>
-<p>映像名稱、tag、倉庫權限或網路都可能造成拉取失敗。本案的 Pod 事件只能證實沒有可用的基本認證；無法進一步判定舊 Secret 是不存在、過期或權限不足。</p>
+
 <p class="kh-source"><a href="https://kubernetes.io/docs/concepts/containers/images/#imagepullbackoff">Kubernetes：ImagePullBackOff</a>；<a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase">Kubernetes：Pod 階段</a></p>
 </div>
+
+
 <!-- endtab -->
 
 <!-- tab 為什麼 ImagePullBackOff 還算 Active-->
@@ -151,7 +153,7 @@ authorization failed: no basic auth credentials</pre></div>
 <div class="kh-gate" aria-label="Forbid 排程判斷"><div class="kh-gate-head">五分鐘到點：舊 Job 是否仍 Active？</div><div class="kh-gate-branches"><div class="kh-gate-branch red"><b>是：略過這次</b><p><code>Forbid</code> 記錄 <code>JobAlreadyActive</code>，新 Job 與新 Pod 都不會建立。</p></div><div class="kh-gate-branch"><b>否：建立新 Job</b><p>以更新後的 CronJob 範本建立 Job，再由 Job 建立 Pod。</p></div></div></div>
 <p>另外直接建立的新 Job 曾成功完成，證明新範本可執行；它不會替舊 Active Job 解套。排程恢復須看連續的自動排程 Job，而非單次手動 Job。</p>
 <div class="kh-mini-line"><span class="green">16:15 完成</span><em>→</em><span class="green">16:20 完成</span><em>→</em><span class="green">16:25 完成</span></div>
-<p class="kh-source">以上時間為 2026-10-29 台北時間，三個環境均觀察到這三次自動排程成功。</p>
+
 </div>
 <!-- endtab -->
 
@@ -165,7 +167,7 @@ authorization failed: no basic auth credentials</pre></div>
 <p>這次後綴剛好是五碼，不能把固定五碼當成普遍規則。若同一 Job 重建 Pod，後綴也可能改變；ownerReferences 才是歸屬依據。</p>
 <h3 class="kh-section">從 Rancher UI 查證</h3>
 <ol class="kh-plain-list"><li><b>找到 Pod</b><p>選擇對應叢集與 <code>qa-regular-purchase-service</code> namespace，在 Workloads 的 Pods 清單點進該 Pod。</p></li><li><b>看擁有者</b><p>在詳情頁找 Owner／Controlled By；若介面沒有顯示，開啟 Pod YAML，查看 <code>metadata.ownerReferences</code> 的 <code>kind: Job</code> 與 <code>name</code>。</p></li><li><b>回查 Job</b><p>到 Jobs 清單搜尋該 <code>name</code>，再看 Job 的 ownerReferences，確認上層 CronJob。介面欄位名稱可能因 Rancher 版本而異。</p></li></ol>
-<div class="kh-note"><p>上面的名稱是 10/29 的歷史例子。舊 Job 已不在後續查詢清單，現在搜尋可能得到 <code>NotFound</code>。</p></div>
+
 </div>
 <!-- endtab -->
 

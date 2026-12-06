@@ -98,6 +98,8 @@ comments :
 <p><a href="https://kubernetes.io/docs/concepts/policy/resource-quotas/">Kubernetes：ResourceQuota</a>；<a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Kubernetes：Deployment 可用性</a></p>
 
 </div>
+
+
 <!-- endtab -->
 
 <!-- tab 資源調整的觀察-->
@@ -496,6 +498,9 @@ Ready -->|就緒檢查達失敗門檻| Unready
 <p><a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Kubernetes：Pod 生命週期</a>；<a href="https://kubernetes.io/docs/concepts/workloads/pods/probes/">Kubernetes：探針行為</a></p>
 
 </div>
+
+
+
 <!-- endtab -->
 
 {% endtabs %}
